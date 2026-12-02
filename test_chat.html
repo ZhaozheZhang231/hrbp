@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRBP · Analytics Workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23315b48'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='sans-serif' font-size='36' fill='white'%3EH%3C/text%3E%3C/svg%3E">
+  <style>
+    :root { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; color: #203a35; background: #f6f7f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .55; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #9cbdaa; outline-offset: 3px; }
+    .layout { display: flex; height: 100dvh; }
+    aside { width: 244px; flex-shrink: 0; padding: 30px 22px; background: #e8eee6; display: flex; flex-direction: column; border-right: 1px solid #d9e2d7; }
+    .brand { font-size: 24px; font-weight: 700; letter-spacing: -.8px; }
+    .brand span { font-weight: 400; color: #6f8378; }
+    #new-chat { margin-top: 38px; border: 1px solid #b6c8b9; background: transparent; border-radius: 10px; padding: 12px; text-align: left; color: #254c40; }
+    a { color: inherit; }
+    main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+    header { padding: 23px 34px; border-bottom: 1px solid #e4e8df; display: flex; justify-content: space-between; gap: 15px; font-size: 14px; }
+    header small { color: #748479; }
+    #scroll-area { flex: 1; overflow-y: auto; padding: 25px 28px; }
+    #welcome, #messages, .composer-wrap { width: 100%; max-width: 840px; margin: 0 auto; }
+    #welcome { padding-top: min(15vh, 130px); }
+    .eyebrow { text-transform: uppercase; letter-spacing: 2px; font-size: 11px; color: #788e7e; }
+    h1 { font-size: clamp(26px, 4vw, 40px); font-weight: 500; letter-spacing: -1px; margin: 16px 0; }
+    .intro { color: #78867b; line-height: 1.8; margin-bottom: 32px; }
+    .suggestions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .suggestions button { padding: 20px; text-align: left; color: #37584b; line-height: 1.7; background: #fff; border: 1px solid #e0e6dc; border-radius: 12px; }
+    .suggestions button:hover { border-color: #87a48d; }
+    .message { margin: 22px 0 32px; }
+    .message-label { font-size: 11px; color: #819085; margin-bottom: 9px; letter-spacing: .6px; }
+    .message.user { margin-left: auto; width: fit-content; max-width: 85%; }
+    .message.user .body { background: #e4ece0; border-radius: 16px 16px 3px 16px; padding: 14px 20px; white-space: pre-wrap; }
+    .message.assistant .body { line-height: 1.95; color: #344b40; overflow-wrap: anywhere; }
+    .body p { margin: 6px 0; white-space: pre-wrap; }
+    .body h3 { font-size: 16px; margin: 18px 0 8px; }
+    .body ul { padding-left: 23px; }
+    .table-wrap { overflow-x: auto; margin: 18px 0; border: 1px solid #dce4d8; border-radius: 10px; }
+    .body table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .body th, .body td { padding: 10px 16px; text-align: right; border-bottom: 1px solid #e6ebe2; }
+    .body th { background: #e8eee4; font-weight: 600; color: #315b48; }
+    .body th:first-child, .body td:first-child { text-align: left; }
+    .body tbody tr:nth-child(even) { background: #eff3ec; }
+    .body tbody tr:hover { background: #e4ecdf; }
+    .body tbody tr:last-child td { border-bottom: 0; }
+    .error { color: #a23e30; }
+    footer { padding: 10px 28px 20px; }
+    form { background: #fff; border: 1px solid #d4ded0; border-radius: 16px; padding: 14px; box-shadow: 0 6px 24px #243f3010; }
+    textarea { width: 100%; resize: vertical; min-height: 70px; max-height: 230px; border: 0; outline: 0; background: transparent; color: #203a35; padding: 5px; line-height: 1.6; }
+    form:focus-within { border-color: #70937b; }
+    .composer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #status { font-size: 12px; color: #7a897e; }
+    #send { color: white; background: #315b48; border: 0; border-radius: 9px; padding: 9px 20px; }
+    .note { text-align: center; color: #8a948b; font-size: 11px; margin-top: 10px; }
+    @media(max-width: 760px) { aside { width: 155px; padding: 24px 14px; } header { padding: 20px; } .suggestions { grid-template-columns: 1fr; } #welcome { padding-top: 5vh; } }
+    @media(max-width: 520px) { aside { width: 78px; padding: 22px 8px; } .brand { font-size: 16px; } .brand span { display: none; } #new-chat { font-size: 12px; padding: 10px 6px; } header { padding: 18px; } header small { display: none; } #scroll-area { padding: 15px; } footer { padding: 8px 12px 15px; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand">HRBP</div>
+      <button id="new-chat" type="button">＋ New chat</button>
+    </aside>
+    <main>
+      <header><span>HR Analytics Assistant</span></header>
+      <div id="scroll-area">
+        <section id="welcome">
+          <div class="eyebrow">Workforce intelligence</div>
+          <h1>Understand your workforce through data.</h1>
+          <p class="intro">Explore hiring, resignations and headcount trends, with forecasts for next month.</p>
+          <div class="suggestions">
+            <button type="button">Analyze overall headcount over the past year and forecast next month.</button>
+            <button type="button">Analyze Leadership headcount trends and forecast next month.</button>
+            <button type="button">Compare turnover rates across employee groups over the past year.</button>
+            <button type="button">How have hiring and resignations affected headcount over the past three months?</button>
+          </div>
+        </section>
+        <section id="messages" role="log" aria-label="Conversation messages"></section>
+      </div>
+      <footer>
+        <div class="composer-wrap">
+          <form id="chat-form">
+            <textarea id="question" aria-label="Enter a question" placeholder="Ask a question about your workforce…" maxlength="10000" required></textarea>
+            <div class="composer-bottom"><span id="status" role="status" aria-live="polite">Enter to send · Shift + Enter for a new line</span><button id="send" type="submit">Send ↑</button></div>
+          </form>
+          <div class="note">Review findings in their business context. Forecasts carry uncertainty.</div>
+        </div>
+      </footer>
+    </main>
+  </div>
+  <script>
+    const messages = document.querySelector('#messages');
+    const question = document.querySelector('#question');
+    const status = document.querySelector('#status');
+    const form = document.querySelector('#chat-form');
+    const send = document.querySelector('#send');
+    const newChat = document.querySelector('#new-chat');
+    const scrollArea = document.querySelector('#scroll-area');
+    let sessionId = null;
+    let busy = false;
+
+    // Build DOM nodes from text so model output cannot execute HTML.
+    function inlineText(element, text) {
+      const pattern = /\*\*[^*]+\*\*|\*(?:\*\*[^*]+\*\*|[^*])+\*/g;
+      let cursor = 0;
+      for (const match of text.matchAll(pattern)) {
+        element.append(document.createTextNode(text.slice(cursor, match.index)));
+        const bold = match[0].startsWith('**');
+        const node = document.createElement(bold ? 'strong' : 'em');
+        const markerLength = bold ? 2 : 1;
+        inlineText(node, match[0].slice(markerLength, -markerLength));
+        element.append(node);
+        cursor = match.index + match[0].length;
+      }
+      element.append(document.createTextNode(text.slice(cursor)));
+    }
+
+    function addMessage(role, text) {
+      const article = document.createElement('article');
+      article.className = 'message ' + role;
+      const label = document.createElement('div');
+      label.className = 'message-label';
+      label.textContent = role === 'user' ? 'You' : 'HRBP ANALYST';
+      const body = document.createElement('div');
+      body.className = 'body';
+      if (role === 'user') body.textContent = text;
+      else {
+        let list = null;
+        const lines = text.split('\n');
+        for (let index = 0; index < lines.length; index++) {
+          const line = lines[index];
+          const cells = value => value.trim().replace(/\\\|/g, '|').replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
+          const isRow = value => value.trim().replace(/\\\|/g, '|').startsWith('|');
+          let separator = index + 1;
+          while (separator < lines.length && !lines[separator].trim()) separator++;
+          if (isRow(line) && separator < lines.length && isRow(lines[separator]) &&
+              cells(lines[separator]).length === cells(line).length &&
+              cells(lines[separator]).every(cell => /^:?-{3,}:?$/.test(cell))) {
+            list = null;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'table-wrap'; wrapper.tabIndex = 0;
+            wrapper.setAttribute('role', 'region'); wrapper.setAttribute('aria-label', 'Analysis table');
+            const table = document.createElement('table');
+            const head = table.createTHead().insertRow();
+            const headers = cells(line);
+            headers.forEach(value => {
+              const cell = document.createElement('th'); cell.scope = 'col';
+              inlineText(cell, value); head.append(cell);
+            });
+            const tableBody = table.createTBody();
+            index = separator;
+            while (index + 1 < lines.length) {
+              let next = index + 1;
+              while (next < lines.length && !lines[next].trim()) next++;
+              if (next >= lines.length || !isRow(lines[next])) break;
+              const values = cells(lines[next]);
+              if (values.length !== headers.length) break;
+              const row = tableBody.insertRow();
+              values.forEach(value => inlineText(row.insertCell(), value));
+              index = next;
+            }
+            wrapper.append(table); body.append(wrapper);
+            continue;
+          }
+          const bullet = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/);
+          if (bullet) {
+            if (!list) { list = document.createElement('ul'); body.append(list); }
+            const item = document.createElement('li');
+            inlineText(item, bullet[1]); list.append(item);
+          } else {
+            list = null;
+            const heading = line.match(/^#{1,6}\s+(.*)/);
+            const node = document.createElement(heading ? 'h3' : 'p');
+            inlineText(node, heading ? heading[1] : line); body.append(node);
+          }
+        }
+      }
+      article.append(label, body); messages.append(article);
+      scrollArea.scrollTop = scrollArea.scrollHeight;
+      return article;
+    }
+
+    function setBusy(value) {
+      busy = value; send.disabled = value; newChat.disabled = value;
+      question.disabled = value;
+      document.querySelectorAll('.suggestions button').forEach(button => button.disabled = value);
+      status.textContent = value ? 'Analyzing, please wait…' : 'Enter to send · Shift + Enter for a new line';
+    }
+
+    async function submitQuestion() {
+      const text = question.value.trim();
+      if (!text || busy) return;
+      document.querySelector('#welcome').hidden = true;
+      addMessage('user', text); question.value = ''; setBusy(true);
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message: text, session_id: sessionId})
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          if ([404, 502].includes(response.status)) sessionId = null;
+          throw new Error(typeof data.detail === 'string' ? data.detail : 'Request failed. Please check your input.');
+        }
+        sessionId = data.session_id; addMessage('assistant', data.answer);
+      } catch (error) {
+        const message = addMessage('assistant', 'Request failed: ' + error.message);
+        message.classList.add('error');
+        question.value = text;
+      } finally { setBusy(false); question.focus(); }
+    }
+
+    form.addEventListener('submit', event => { event.preventDefault(); submitQuestion(); });
+    question.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault(); submitQuestion();
+      }
+    });
+    document.querySelectorAll('.suggestions button').forEach(button => {
+      button.addEventListener('click', () => { question.value = button.textContent; question.focus(); });
+    });
+    newChat.addEventListener('click', async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        if (sessionId) {
+          const response = await fetch('/sessions/' + encodeURIComponent(sessionId), {method: 'DELETE'});
+          if (!response.ok && response.status !== 404) throw new Error('Unable to clear the conversation. Please try again.');
+        }
+        sessionId = null; messages.replaceChildren(); question.value = '';
+        document.querySelector('#welcome').hidden = false;
+      } catch (error) { addMessage('assistant', error.message); }
+      finally { setBusy(false); question.focus(); }
+    });
+  </script>
+</body>
+</html>
